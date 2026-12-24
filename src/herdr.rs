@@ -65,7 +65,8 @@ pub fn discover_herdr(herdr_config_dir: &Path, allow_live_cli: bool) -> HerdrDis
             }
             Ok(_) => {}
             Err(e) => {
-                out.warnings.push(format!("herdr live query unavailable: {e}"));
+                out.warnings
+                    .push(format!("herdr live query unavailable: {e}"));
             }
         }
     }
@@ -158,8 +159,7 @@ fn run_herdr_json(args: &[&str]) -> Result<Value, String> {
             stderr.trim()
         ));
     }
-    serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("parse herdr {:?} JSON: {e}", args))
+    serde_json::from_slice(&output.stdout).map_err(|e| format!("parse herdr {:?} JSON: {e}", args))
 }
 
 fn read_live_herdr() -> Result<Vec<HerdrWorkspace>, String> {
@@ -168,10 +168,7 @@ fn read_live_herdr() -> Result<Vec<HerdrWorkspace>, String> {
     let agent_json = run_herdr_json(&["agent", "list"]).ok();
 
     let mut panes_by_ws: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
-    if let Some(arr) = pane_json
-        .pointer("/result/panes")
-        .and_then(Value::as_array)
-    {
+    if let Some(arr) = pane_json.pointer("/result/panes").and_then(Value::as_array) {
         for p in arr {
             if let Some(wid) = p.get("workspace_id").and_then(Value::as_str) {
                 panes_by_ws.entry(wid.to_string()).or_default().push(p);
@@ -211,9 +208,7 @@ fn read_live_herdr() -> Result<Vec<HerdrWorkspace>, String> {
             .and_then(Value::as_str)
             .map(String::from);
 
-        let pane = panes_by_ws
-            .get(wid)
-            .and_then(|ps| ps.first().copied());
+        let pane = panes_by_ws.get(wid).and_then(|ps| ps.first().copied());
         let pane_id = pane
             .and_then(|p| p.get("pane_id").and_then(Value::as_str))
             .map(String::from)

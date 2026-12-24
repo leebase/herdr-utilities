@@ -7,7 +7,9 @@ pub fn format_list(inv: &Inventory) -> String {
         inv.execution_host, inv.herdr_live, inv.generated_at
     ));
     if inv.snapshot_fallback_used {
-        out.push_str("NOTE: previous herdr-recover snapshot fallback used for one or more workspaces.\n");
+        out.push_str(
+            "NOTE: previous herdr-recover snapshot fallback used for one or more workspaces.\n",
+        );
     }
     out.push_str(&format!(
         "{:<4} {:<17} {:<13} {:<8} {:<36} {:<20} {}\n",
@@ -79,7 +81,10 @@ pub fn format_inspect(w: &WorkspaceRecord) -> String {
         "Last Activity:      {}\n",
         w.last_activity_at.as_deref().unwrap_or("-")
     ));
-    out.push_str(&format!("Match Source:       {} ({})\n", w.match_source, w.confidence));
+    out.push_str(&format!(
+        "Match Source:       {} ({})\n",
+        w.match_source, w.confidence
+    ));
     out.push_str(&format!(
         "Backing Storage:    {} (exists={})\n",
         w.backing_path.as_deref().unwrap_or("-"),
@@ -152,7 +157,10 @@ pub fn format_inspect(w: &WorkspaceRecord) -> String {
     if !w.correlation.today_records.is_empty() {
         out.push_str("\nCorrelated Today Records:\n");
         for t in &w.correlation.today_records {
-            out.push_str(&format!("  - {} ({}) — {}\n", t.project_id, t.title, t.record_path));
+            out.push_str(&format!(
+                "  - {} ({}) — {}\n",
+                t.project_id, t.title, t.record_path
+            ));
         }
     }
     out
@@ -174,7 +182,8 @@ pub fn format_commands(inv: &Inventory) -> String {
             out.push_str(cmd);
             out.push('\n');
         } else {
-            let reason = sanitize_comment(w.resume_refused_reason.as_deref().unwrap_or("unresolved"));
+            let reason =
+                sanitize_comment(w.resume_refused_reason.as_deref().unwrap_or("unresolved"));
             out.push_str(&format!("# REFUSED: {}\n", reason));
         }
     }

@@ -90,10 +90,12 @@ pub fn reconcile(
             .filter(|s| s.workspace_id == w.workspace_id)
             .cloned()
             .collect();
-        hist_for_ws.sort_by(|a, b| b.snapshot_mtime_s.cmp(&a.snapshot_mtime_s));
+        hist_for_ws.sort_by_key(|a| std::cmp::Reverse(a.snapshot_mtime_s));
         for h in &hist_for_ws {
             if seen_hist.insert(h.native_session_id.clone()) {
-                let s_meta = sessions_by_key.get(&(h.cli, h.native_session_id.clone())).copied();
+                let s_meta = sessions_by_key
+                    .get(&(h.cli, h.native_session_id.clone()))
+                    .copied();
                 if w.live_session_id.as_deref() != Some(h.native_session_id.as_str()) {
                     let reason = if h.label != w.label {
                         format!(
@@ -142,7 +144,10 @@ pub fn reconcile(
                 conflicts.push(Conflict {
                     kind: "missing_session_file".to_string(),
                     severity: "warning".to_string(),
-                    message: format!("backing session storage for '{}' ({}) not found on disk", sid, chosen_cli),
+                    message: format!(
+                        "backing session storage for '{}' ({}) not found on disk",
+                        sid, chosen_cli
+                    ),
                 });
                 resume_refused_reason = Some(format!(
                     "backing session storage for '{}' ({}) not found on disk",
@@ -243,7 +248,9 @@ pub fn reconcile(
                         w.workspace_id
                     ));
                     for h in uniq {
-                        let m = sessions_by_key.get(&(h.cli, h.native_session_id.clone())).copied();
+                        let m = sessions_by_key
+                            .get(&(h.cli, h.native_session_id.clone()))
+                            .copied();
                         candidates.push(PriorSessionRef {
                             cli: h.cli,
                             native_session_id: h.native_session_id.clone(),
@@ -261,7 +268,9 @@ pub fn reconcile(
 
         // Priority 4: Log-window correlation against native CLI session stores.
         if chosen_sid.is_none() && state != SessionState::Ambiguous {
-            if let Some((create_ep, starts)) = latest_create_and_agents(&w.workspace_id, &herdr.log_events) {
+            if let Some((create_ep, starts)) =
+                latest_create_and_agents(&w.workspace_id, &herdr.log_events)
+            {
                 evidence.push(format!(
                     "herdr-server.log workspace.create at {}",
                     format_utc_iso(create_ep)
@@ -269,12 +278,7 @@ pub fn reconcile(
                 // Record earlier agent runs in the same pane as prior_sessions.
                 for (i, (st_ep, cli)) in starts.iter().enumerate() {
                     let is_last = i + 1 == starts.len();
-                    let matches = find_sessions_in_window(
-                        sessions,
-                        *cli,
-                        w.cwd.as_deref(),
-                        *st_ep,
-                    );
+                    let matches = find_sessions_in_window(sessions, *cli, w.cwd.as_deref(), *st_ep);
                     if is_last {
                         if matches.len() == 1 {
                             let m = matches[0];
@@ -336,7 +340,8 @@ pub fn reconcile(
                                 ));
                                 for other in matches {
                                     if other.native_session_id != m.native_session_id {
-                                        candidates.push(to_prior_ref(other, "wider window candidate"));
+                                        candidates
+                                            .push(to_prior_ref(other, "wider window candidate"));
                                     }
                                 }
                             } else {
@@ -365,7 +370,11 @@ pub fn reconcile(
                         for m in matches {
                             prior_sessions.push(to_prior_ref(
                                 m,
-                                &format!("earlier {} run in pane at {}", cli, format_utc_iso(*st_ep)),
+                                &format!(
+                                    "earlier {} run in pane at {}",
+                                    cli,
+                                    format_utc_iso(*st_ep)
+                                ),
                             ));
                         }
                     }
@@ -394,7 +403,10 @@ pub fn reconcile(
                         });
                     } else if prev.label.eq_ignore_ascii_case(&w.label) {
                         let prior_ambiguous = prev.state == SessionState::Ambiguous
-                            || prev.conflicts.iter().any(|c| c.kind == "conflicting_identity");
+                            || prev
+                                .conflicts
+                                .iter()
+                                .any(|c| c.kind == "conflicting_identity");
                         let backing_ok = sessions_by_key
                             .get(&(prev.cli, prev_sid.clone()))
                             .map(|m| m.backing_exists)
@@ -465,8 +477,10 @@ pub fn reconcile(
                 Some(sid) => {
                     let cmd = build_resume_command(chosen_cli, sid, cwd.as_deref());
                     if cmd.is_none() && resume_refused_reason.is_none() {
-                        resume_refused_reason =
-                            Some(format!("unsupported CLI '{}' or invalid session id", chosen_cli));
+                        resume_refused_reason = Some(format!(
+                            "unsupported CLI '{}' or invalid session id",
+                            chosen_cli
+                        ));
                     }
                     cmd
                 }
