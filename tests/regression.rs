@@ -23,7 +23,13 @@ fn mk_ws(wid: &str, label: &str, cwd: &str) -> HerdrWorkspace {
     }
 }
 
-fn mk_session(cli: AgentCli, id: &str, cwd: &str, created: i64, exists: bool) -> NativeSessionRecord {
+fn mk_session(
+    cli: AgentCli,
+    id: &str,
+    cwd: &str,
+    created: i64,
+    exists: bool,
+) -> NativeSessionRecord {
     NativeSessionRecord {
         cli,
         native_session_id: id.to_string(),
@@ -44,23 +50,48 @@ fn mk_session(cli: AgentCli, id: &str, cwd: &str, created: i64, exists: bool) ->
 #[test]
 fn resume_command_syntax_all_clis() {
     assert_eq!(
-        build_resume_command(AgentCli::Codex, "01a29045-b28b-75b2-bb14-ac42b9875dab", Some("/home/lee/p")).as_deref(),
+        build_resume_command(
+            AgentCli::Codex,
+            "01a29045-b28b-75b2-bb14-ac42b9875dab",
+            Some("/home/lee/p")
+        )
+        .as_deref(),
         Some("cd /home/lee/p && codex resume 01a29045-b28b-75b2-bb14-ac42b9875dab")
     );
     assert_eq!(
-        build_resume_command(AgentCli::Claude, "470a82d1-70e8-4f7a-b649-b4bd6d103449", Some("/home/lee/p")).as_deref(),
+        build_resume_command(
+            AgentCli::Claude,
+            "470a82d1-70e8-4f7a-b649-b4bd6d103449",
+            Some("/home/lee/p")
+        )
+        .as_deref(),
         Some("cd /home/lee/p && claude --resume 470a82d1-70e8-4f7a-b649-b4bd6d103449")
     );
     assert_eq!(
-        build_resume_command(AgentCli::OpenCode, "ses_d7ef0a23affe7cNEYyOqOO7QqL", Some("/home/lee/p")).as_deref(),
+        build_resume_command(
+            AgentCli::OpenCode,
+            "ses_d7ef0a23affe7cNEYyOqOO7QqL",
+            Some("/home/lee/p")
+        )
+        .as_deref(),
         Some("cd /home/lee/p && opencode --session ses_d7ef0a23affe7cNEYyOqOO7QqL")
     );
     assert_eq!(
-        build_resume_command(AgentCli::Agy, "4dfd1439-2b6c-4376-bc14-a3a4a1a03639", Some("/home/lee/p")).as_deref(),
+        build_resume_command(
+            AgentCli::Agy,
+            "4dfd1439-2b6c-4376-bc14-a3a4a1a03639",
+            Some("/home/lee/p")
+        )
+        .as_deref(),
         Some("cd /home/lee/p && agy --conversation 4dfd1439-2b6c-4376-bc14-a3a4a1a03639")
     );
     assert_eq!(
-        build_resume_command(AgentCli::Omp, "abc12345-6789-0000-0000-123456789abc", Some("/home/lee/dir with spaces")).as_deref(),
+        build_resume_command(
+            AgentCli::Omp,
+            "abc12345-6789-0000-0000-123456789abc",
+            Some("/home/lee/dir with spaces")
+        )
+        .as_deref(),
         Some("cd '/home/lee/dir with spaces' && omp --resume abc12345-6789-0000-0000-123456789abc")
     );
     // Reject unsafe IDs (including leading hyphens / option injection) and Unknown CLI.
@@ -116,12 +147,28 @@ fn detects_reused_workspace_id_and_reused_label() {
         warnings: vec![],
     };
 
-    let inv = reconcile(&herdr, &[], &EstateContext::default(), None, "testhost", 3000);
+    let inv = reconcile(
+        &herdr,
+        &[],
+        &EstateContext::default(),
+        None,
+        "testhost",
+        3000,
+    );
     let w69 = &inv.workspaces[0];
-    assert!(w69.conflicts.iter().any(|c| c.kind == "reused_workspace_id"));
-    assert!(w69.conflicts.iter().any(|c| c.kind == "reused_workspace_label"));
+    assert!(w69
+        .conflicts
+        .iter()
+        .any(|c| c.kind == "reused_workspace_id"));
+    assert!(w69
+        .conflicts
+        .iter()
+        .any(|c| c.kind == "reused_workspace_label"));
     assert_eq!(w69.prior_sessions.len(), 1);
-    assert_eq!(w69.prior_sessions[0].native_session_id, "f8ffaeb3-1ce8-4362-a756-f494eaca652a");
+    assert_eq!(
+        w69.prior_sessions[0].native_session_id,
+        "f8ffaeb3-1ce8-4362-a756-f494eaca652a"
+    );
 }
 
 #[test]
@@ -152,11 +199,30 @@ fn ambiguous_multiple_sessions_same_dir_refuses_resume_command() {
         warnings: vec![],
     };
     let sessions = vec![
-        mk_session(AgentCli::Codex, "01a28bc3-02df-7e92-b8e5-ab8967b10b68", cwd, 1010, true),
-        mk_session(AgentCli::Codex, "01a28bc7-2401-7ea2-b268-15ec305ee467", cwd, 1012, true),
+        mk_session(
+            AgentCli::Codex,
+            "01a28bc3-02df-7e92-b8e5-ab8967b10b68",
+            cwd,
+            1010,
+            true,
+        ),
+        mk_session(
+            AgentCli::Codex,
+            "01a28bc7-2401-7ea2-b268-15ec305ee467",
+            cwd,
+            1012,
+            true,
+        ),
     ];
 
-    let inv = reconcile(&herdr, &sessions, &EstateContext::default(), None, "testhost", 2000);
+    let inv = reconcile(
+        &herdr,
+        &sessions,
+        &EstateContext::default(),
+        None,
+        "testhost",
+        2000,
+    );
     let w = &inv.workspaces[0];
     assert_eq!(w.state, SessionState::Ambiguous);
     assert!(w.resume_command.is_none());
@@ -190,7 +256,14 @@ fn missing_session_file_marks_unrecoverable() {
         false,
     )];
 
-    let inv = reconcile(&herdr, &sessions, &EstateContext::default(), None, "testhost", 2000);
+    let inv = reconcile(
+        &herdr,
+        &sessions,
+        &EstateContext::default(),
+        None,
+        "testhost",
+        2000,
+    );
     let w = &inv.workspaces[0];
     assert_eq!(w.state, SessionState::Unrecoverable);
     assert!(w.resume_command.is_none());
@@ -201,7 +274,11 @@ fn missing_session_file_marks_unrecoverable() {
 fn correlates_closed_desk_and_stale_claim() {
     let herdr = HerdrDiscovery {
         live: false,
-        workspaces: vec![mk_ws("w66", "FolderChief", "/home/lee/projects/chief-of-staff")],
+        workspaces: vec![mk_ws(
+            "w66",
+            "FolderChief",
+            "/home/lee/projects/chief-of-staff",
+        )],
         snapshot_sessions: vec![],
         log_events: vec![],
         warnings: vec![],
@@ -265,7 +342,14 @@ fn corrupt_metadata_and_post_reboot_snapshot_recovery() {
         1000,
         true,
     )];
-    let pre_inv = reconcile(&pre_reboot_herdr, &sessions, &EstateContext::default(), None, "testhost", 1500);
+    let pre_inv = reconcile(
+        &pre_reboot_herdr,
+        &sessions,
+        &EstateContext::default(),
+        None,
+        "testhost",
+        1500,
+    );
     let snap_path = write_snapshot_atomic(&tmp, &pre_inv).unwrap();
     assert!(snap_path.is_file());
     #[cfg(unix)]
@@ -322,9 +406,22 @@ fn detects_conflicting_identity_across_workspaces() {
         log_events: vec![],
         warnings: vec![],
     };
-    let inv = reconcile(&herdr, &[], &EstateContext::default(), None, "testhost", 1000);
-    assert!(inv.workspaces[0].conflicts.iter().any(|c| c.kind == "conflicting_identity"));
-    assert!(inv.workspaces[1].conflicts.iter().any(|c| c.kind == "conflicting_identity"));
+    let inv = reconcile(
+        &herdr,
+        &[],
+        &EstateContext::default(),
+        None,
+        "testhost",
+        1000,
+    );
+    assert!(inv.workspaces[0]
+        .conflicts
+        .iter()
+        .any(|c| c.kind == "conflicting_identity"));
+    assert!(inv.workspaces[1]
+        .conflicts
+        .iter()
+        .any(|c| c.kind == "conflicting_identity"));
     assert_eq!(inv.workspaces[0].state, SessionState::Ambiguous);
     assert_eq!(inv.workspaces[1].state, SessionState::Ambiguous);
     assert!(inv.workspaces[0].resume_command.is_none());
@@ -388,9 +485,19 @@ fn atomic_snapshot_ignores_predictable_symlink() {
         std::os::unix::fs::symlink(&victim, &predictable).unwrap();
     }
 
-    let inv = reconcile(&HerdrDiscovery::default(), &[], &EstateContext::default(), None, "testhost", 1000);
+    let inv = reconcile(
+        &HerdrDiscovery::default(),
+        &[],
+        &EstateContext::default(),
+        None,
+        "testhost",
+        1000,
+    );
     let snap_path = write_snapshot_atomic(&tmp, &inv).unwrap();
-    assert!(!fs::symlink_metadata(&snap_path).unwrap().file_type().is_symlink());
+    assert!(!fs::symlink_metadata(&snap_path)
+        .unwrap()
+        .file_type()
+        .is_symlink());
     assert_eq!(fs::read_to_string(&victim).unwrap(), "DO NOT TRUNCATE");
 
     let _ = fs::remove_dir_all(&tmp);
@@ -424,10 +531,29 @@ fn tight_window_missing_backing_refuses_resume() {
         warnings: vec![],
     };
     let sessions = vec![
-        mk_session(AgentCli::Codex, "01a284c9-ddc8-7202-8d66-1f8c63854cb2", cwd, 1006, false),
-        mk_session(AgentCli::Codex, "01a284ce-339b-7df1-8e23-d920ad6b953b", cwd, 1120, true),
+        mk_session(
+            AgentCli::Codex,
+            "01a284c9-ddc8-7202-8d66-1f8c63854cb2",
+            cwd,
+            1006,
+            false,
+        ),
+        mk_session(
+            AgentCli::Codex,
+            "01a284ce-339b-7df1-8e23-d920ad6b953b",
+            cwd,
+            1120,
+            true,
+        ),
     ];
-    let inv = reconcile(&herdr, &sessions, &EstateContext::default(), None, "testhost", 2000);
+    let inv = reconcile(
+        &herdr,
+        &sessions,
+        &EstateContext::default(),
+        None,
+        "testhost",
+        2000,
+    );
     let w = &inv.workspaces[0];
     assert_eq!(w.state, SessionState::Unrecoverable);
     assert!(w.resume_command.is_none());
@@ -460,7 +586,13 @@ fn live_and_cli_mismatch_refuse_resume() {
     w_mis.live_agent = Some(AgentCli::Codex);
     w_mis.live_agent_status = Some("idle".to_string());
     w_mis.live_session_id = Some("470a82d1-70e8-4f7a-b649-b4bd6d103449".to_string());
-    let claude_sess = mk_session(AgentCli::Claude, "470a82d1-70e8-4f7a-b649-b4bd6d103449", "/home/lee/p", 500, true);
+    let claude_sess = mk_session(
+        AgentCli::Claude,
+        "470a82d1-70e8-4f7a-b649-b4bd6d103449",
+        "/home/lee/p",
+        500,
+        true,
+    );
     let inv2 = reconcile(
         &HerdrDiscovery {
             live: true,
@@ -485,14 +617,20 @@ fn ambiguous_prior_snapshot_is_never_promoted() {
     let mut w2 = mk_ws("w2", "Two", "/home/lee/p");
     w2.live_agent = Some(AgentCli::Claude);
     w2.live_session_id = Some("470a82d1-70e8-4f7a-b649-b4bd6d103449".to_string());
-    let sess = mk_session(AgentCli::Claude, "470a82d1-70e8-4f7a-b649-b4bd6d103449", "/home/lee/p", 500, true);
+    let sess = mk_session(
+        AgentCli::Claude,
+        "470a82d1-70e8-4f7a-b649-b4bd6d103449",
+        "/home/lee/p",
+        500,
+        true,
+    );
     let prior = reconcile(
         &HerdrDiscovery {
             live: true,
             workspaces: vec![w1, w2],
             ..Default::default()
         },
-        &[sess.clone()],
+        std::slice::from_ref(&sess),
         &EstateContext::default(),
         None,
         "testhost",
@@ -561,8 +699,21 @@ fn snapshot_fallbacks_reject_cli_mismatch_against_live_agent() {
         log_events: vec![],
         warnings: vec![],
     };
-    let claude_sess = mk_session(AgentCli::Claude, "470a82d1-70e8-4f7a-b649-b4bd6d103449", "/home/lee/p", 400, true);
-    let inv_p3 = reconcile(&herdr_p3, &[claude_sess.clone()], &EstateContext::default(), None, "testhost", 1000);
+    let claude_sess = mk_session(
+        AgentCli::Claude,
+        "470a82d1-70e8-4f7a-b649-b4bd6d103449",
+        "/home/lee/p",
+        400,
+        true,
+    );
+    let inv_p3 = reconcile(
+        &herdr_p3,
+        std::slice::from_ref(&claude_sess),
+        &EstateContext::default(),
+        None,
+        "testhost",
+        1000,
+    );
     assert_eq!(inv_p3.workspaces[0].state, SessionState::Unrecoverable);
     assert!(inv_p3.workspaces[0].resume_command.is_none());
 
@@ -577,7 +728,7 @@ fn snapshot_fallbacks_reject_cli_mismatch_against_live_agent() {
             workspaces: vec![w_prior],
             ..Default::default()
         },
-        &[claude_sess.clone()],
+        std::slice::from_ref(&claude_sess),
         &EstateContext::default(),
         None,
         "testhost",
@@ -597,5 +748,8 @@ fn snapshot_fallbacks_reject_cli_mismatch_against_live_agent() {
     );
     assert_eq!(inv_p5.workspaces[0].state, SessionState::Unrecoverable);
     assert!(inv_p5.workspaces[0].resume_command.is_none());
-    assert!(inv_p5.workspaces[0].conflicts.iter().any(|c| c.kind == "cli_mismatch"));
+    assert!(inv_p5.workspaces[0]
+        .conflicts
+        .iter()
+        .any(|c| c.kind == "cli_mismatch"));
 }

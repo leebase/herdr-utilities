@@ -35,7 +35,7 @@ pub fn load_estate_context(chief_root: &Path, now_s: i64) -> EstateContext {
                 .unwrap_or(0);
             files.push((mtime, p));
         }
-        files.sort_by(|a, b| b.0.cmp(&a.0));
+        files.sort_by_key(|a| std::cmp::Reverse(a.0));
         files.truncate(120);
 
         for (_m, p) in files {
@@ -68,7 +68,10 @@ pub fn load_estate_context(chief_root: &Path, now_s: i64) -> EstateContext {
                 desk: desk.to_string(),
                 instance_id: instance_id.to_string(),
                 status,
-                started_at: v.get("started_at").and_then(Value::as_str).map(String::from),
+                started_at: v
+                    .get("started_at")
+                    .and_then(Value::as_str)
+                    .map(String::from),
                 heartbeat_at: hb.map(String::from),
                 stale,
                 objective: v.get("objective").and_then(Value::as_str).map(String::from),
@@ -94,7 +97,7 @@ pub fn load_estate_context(chief_root: &Path, now_s: i64) -> EstateContext {
                 .unwrap_or(0);
             files.push((mtime, p));
         }
-        files.sort_by(|a, b| b.0.cmp(&a.0));
+        files.sort_by_key(|a| std::cmp::Reverse(a.0));
         files.truncate(120);
 
         for (_m, p) in files {
@@ -164,7 +167,10 @@ pub fn load_estate_context(chief_root: &Path, now_s: i64) -> EstateContext {
             ctx.today_records.push(TodayMatch {
                 project_id: id.to_string(),
                 title,
-                updated_at: v.get("updated_at").and_then(Value::as_str).map(String::from),
+                updated_at: v
+                    .get("updated_at")
+                    .and_then(Value::as_str)
+                    .map(String::from),
                 record_path: format!("state/today/records/{id}.json"),
             });
         }

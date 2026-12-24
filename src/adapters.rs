@@ -189,8 +189,14 @@ fn load_opencode(home_dir: &Path, cat: &mut SessionCatalog) {
                         continue;
                     }
                     seen.insert(id.to_string(), ());
-                    let created_s = r.get("time_created").and_then(Value::as_i64).map(|ms| ms / 1000);
-                    let updated_s = r.get("time_updated").and_then(Value::as_i64).map(|ms| ms / 1000);
+                    let created_s = r
+                        .get("time_created")
+                        .and_then(Value::as_i64)
+                        .map(|ms| ms / 1000);
+                    let updated_s = r
+                        .get("time_updated")
+                        .and_then(Value::as_i64)
+                        .map(|ms| ms / 1000);
                     let model = r
                         .get("model")
                         .and_then(Value::as_str)
@@ -289,7 +295,9 @@ fn load_agy(home_dir: &Path, cat: &mut SessionCatalog) {
                     cwd,
                     created_at: None,
                     created_epoch_s: None,
-                    last_activity_at: updated_epoch.map(format_utc_iso).or_else(|| updated_raw.map(String::from)),
+                    last_activity_at: updated_epoch
+                        .map(format_utc_iso)
+                        .or_else(|| updated_raw.map(String::from)),
                     last_activity_epoch_s: updated_epoch,
                     status_hint,
                     backing_path: Some(backing.display().to_string()),
@@ -333,8 +341,14 @@ fn load_claude(home_dir: &Path, cat: &mut SessionCatalog) {
             if !is_safe_session_id(sid) {
                 continue;
             }
-            let started_s = v.get("startedAt").and_then(Value::as_i64).map(|ms| ms / 1000);
-            let updated_s = v.get("updatedAt").and_then(Value::as_i64).map(|ms| ms / 1000);
+            let started_s = v
+                .get("startedAt")
+                .and_then(Value::as_i64)
+                .map(|ms| ms / 1000);
+            let updated_s = v
+                .get("updatedAt")
+                .and_then(Value::as_i64)
+                .map(|ms| ms / 1000);
             let cwd = v.get("cwd").and_then(Value::as_str).map(String::from);
             let title = v
                 .get("name")
@@ -393,7 +407,7 @@ fn load_claude(home_dir: &Path, cat: &mut SessionCatalog) {
             jsonl_files.push((mtime, fp));
         }
     }
-    jsonl_files.sort_by(|a, b| b.0.cmp(&a.0));
+    jsonl_files.sort_by_key(|a| std::cmp::Reverse(a.0));
     jsonl_files.truncate(80);
 
     for (_mtime, fp) in jsonl_files {
@@ -526,7 +540,7 @@ fn load_omp(home_dir: &Path, cat: &mut SessionCatalog) {
             files.push((mtime, fp));
         }
     }
-    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.sort_by_key(|a| std::cmp::Reverse(a.0));
     files.truncate(50);
 
     for (mtime, fp) in files {

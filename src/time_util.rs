@@ -1,5 +1,5 @@
-/// Minimal zero-dependency UTC ISO-8601 parsing and formatting.
-/// Uses Howard Hinnant's civil-from-days / days-from-civil algorithms.
+//! Minimal zero-dependency UTC ISO-8601 parsing and formatting.
+//! Uses Howard Hinnant's civil-from-days / days-from-civil algorithms.
 
 pub fn now_epoch_s() -> i64 {
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -23,6 +23,7 @@ pub fn format_utc_iso(epoch_s: i64) -> String {
 /// - `2026-12-19T16:55:11Z`
 /// - `2026-12-19T16:55:11.123456Z`
 /// - `2026-12-19 16:51:51.366835054+00:00`
+///
 /// Returns epoch seconds on success.
 pub fn parse_iso_utc_epoch(s: &str) -> Option<i64> {
     let s = s.trim();
@@ -54,7 +55,7 @@ pub fn parse_iso_utc_epoch(s: &str) -> Option<i64> {
 
     // Handle optional timezone offset at tail if not ending in Z.
     let tail = &s[19..];
-    if let Some(pos) = tail.rfind(|c| c == '+' || c == '-') {
+    if let Some(pos) = tail.rfind(['+', '-']) {
         let off = &tail[pos..];
         let sign: i64 = if off.starts_with('+') { 1 } else { -1 };
         let rest = &off[1..];

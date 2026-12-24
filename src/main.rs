@@ -85,11 +85,17 @@ fn parse_args() -> Result<CliArgs, String> {
         }
     }
 
-    if !matches!(command.as_str(), "list" | "inspect" | "snapshot" | "commands" | "resume") {
+    if !matches!(
+        command.as_str(),
+        "list" | "inspect" | "snapshot" | "commands" | "resume"
+    ) {
         return Err(format!("unknown command: {command}\n\n{}", usage()));
     }
     if matches!(command.as_str(), "inspect" | "resume") && target.is_none() {
-        return Err(format!("{command} requires a WORKSPACE argument\n\n{}", usage()));
+        return Err(format!(
+            "{command} requires a WORKSPACE argument\n\n{}",
+            usage()
+        ));
     }
 
     Ok(CliArgs {
@@ -168,8 +174,7 @@ fn main() -> ExitCode {
         "inspect" => {
             let needle = args.target.as_deref().unwrap_or("");
             let found = inv.workspaces.iter().find(|w| {
-                w.workspace_id.eq_ignore_ascii_case(needle)
-                    || w.label.eq_ignore_ascii_case(needle)
+                w.workspace_id.eq_ignore_ascii_case(needle) || w.label.eq_ignore_ascii_case(needle)
             });
             match found {
                 Some(w) => {
@@ -224,7 +229,10 @@ fn main() -> ExitCode {
                 return ExitCode::from(1);
             }
             if matches.len() > 1 {
-                eprintln!("refusing resume: '{needle}' matches {} workspaces", matches.len());
+                eprintln!(
+                    "refusing resume: '{needle}' matches {} workspaces",
+                    matches.len()
+                );
                 return ExitCode::from(1);
             }
             let w = matches[0];
@@ -255,7 +263,12 @@ fn main() -> ExitCode {
                     return ExitCode::from(1);
                 }
             };
-            eprintln!("Resuming {} ({}): {}", w.workspace_id, w.label, w.resume_command.as_deref().unwrap_or(""));
+            eprintln!(
+                "Resuming {} ({}): {}",
+                w.workspace_id,
+                w.label,
+                w.resume_command.as_deref().unwrap_or("")
+            );
             if args.dry_run {
                 println!("{}", w.resume_command.as_deref().unwrap_or(""));
                 return ExitCode::SUCCESS;
